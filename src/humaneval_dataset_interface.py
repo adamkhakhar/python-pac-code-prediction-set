@@ -3,9 +3,13 @@ import sys
 import numpy as np
 from typing import Optional, Dict, Union, Callable
 
-PATH_TO_DATA = "/home/akhakhar/data/human_eval/HumanEval.jsonl"
 BASE_DIR = os.path.dirname(os.path.realpath(__file__))
 ROOT_DIR = os.path.dirname(BASE_DIR)
+# HumanEval is not shipped in this repo. The original path was a local file on
+# the author's machine: /home/akhakhar/data/human_eval/HumanEval.jsonl
+# Download data/HumanEval.jsonl.gz from https://github.com/openai/human-eval,
+# unzip it, and place HumanEval.jsonl at <repo>/data/HumanEval.jsonl
+PATH_TO_DATA = os.path.join(ROOT_DIR, "data", "HumanEval.jsonl")
 sys.path.append(ROOT_DIR)
 sys.path.append(BASE_DIR)
 
@@ -60,14 +64,24 @@ def prepare_inference_prompt_solution(
 
 
 if __name__ == "__main__":
+    # Demo: print the first usable sample whose prompt and solution come from
+    # the same HumanEval problem. The original loop mixed data[0]["prompt"]
+    # with data[i]["canonical_solution"], so the printed spec and answer
+    # belonged to different tasks.
+    first = None
     cnt = 0
     for i in range(len(data)):
         res = prepare_inference_prompt_solution(
-            data[0]["prompt"], data[i]["canonical_solution"]
+            data[i]["prompt"], data[i]["canonical_solution"]
         )
         if res is not None:
             cnt += 1
-            for key in res:
-                print("-" * 10, key, "-" * 10)
-                print(res[key], end="")
-    print(cnt)
+            if first is None:
+                first = (i, res)
+    if first is not None:
+        i, res = first
+        print("task_id:", data[i]["task_id"])
+        for key in res:
+            print("-" * 10, key, "-" * 10)
+            print(res[key])
+    print(f"usable samples: {cnt}/{len(data)}")
